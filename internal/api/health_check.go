@@ -1,7 +1,7 @@
 package api
 
 import (
-	"file-service/internal/http/response"
+	"file-service/internal/http/resp"
 	"net/http"
 )
 
@@ -9,15 +9,15 @@ import (
 // @Summary Проверка состояния сервиса
 // @Tags health
 // @Produce json
-// @Success 200 {object} response.Response
+// @Success 200 {object} resp.Response
 // @Router /health-check [get]
 func HealthCheck(w http.ResponseWriter, r *http.Request) {
-	messages := []response.Message{
+	messages := []resp.Message{
 		{Lang: "ru", Message: "Сервер работает"},
 		{Lang: "en", Message: "Server is working"},
 	}
 
-	response.WriteJSON(w, http.StatusOK,
-		response.SuccessAPIResponse("SERVER_LIFE", messages, nil),
+	resp.WriteJSON(w, http.StatusOK,
+		resp.SuccessAPIResponse("SERVER_LIFE", messages, nil),
 	)
 }
