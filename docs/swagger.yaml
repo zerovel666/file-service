@@ -1,0 +1,41 @@
+basePath: /
+definitions:
+  response.Message:
+    properties:
+      lang:
+        type: string
+      message:
+        type: string
+    type: object
+  response.Response:
+    properties:
+      code:
+        type: string
+      data: {}
+      errors: {}
+      messages:
+        items:
+          $ref: '#/definitions/response.Message'
+        type: array
+      status:
+        type: boolean
+    type: object
+info:
+  contact: {}
+  description: API файлового сервиса.
+  title: File Service API
+  version: "1.0"
+paths:
+  /health-check:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/response.Response'
+      summary: Проверка состояния сервиса
+      tags:
+      - health
+swagger: "2.0"

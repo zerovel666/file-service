@@ -3,12 +3,19 @@ package main
 import (
 	"context"
 	"errors"
+	"file-service/internal/api"
 	"file-service/internal/app"
 	"file-service/internal/app/db"
 	"log"
 	"time"
 )
 
+//go:generate go run github.com/swaggo/swag/cmd/swag@v1.16.6 init -g main.go -d .,../../internal/api,../../internal/http/response -o ../../docs
+
+// @title File Service API
+// @version 1.0
+// @description API файлового сервиса.
+// @BasePath /
 func main() {
 	if err := run(); err != nil {
 		log.Fatal("Application startup error: ", err)
@@ -37,6 +44,10 @@ func run() error {
 		Logger:    log.Default(),
 		TxManager: db.NewTxManager(pool),
 	}
-	log.Default().Println(application)
+
+	if err := api.HandleRequest(&application); err != nil {
+		return err
+	}
+
 	return nil
 }

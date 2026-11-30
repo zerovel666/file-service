@@ -13,6 +13,7 @@ import (
 
 type Config struct {
 	AppEnv           string `env:"APP_ENV" envDefault:"local"`
+	AppUrl          string `env:"APP_URL" envDefault:"localhost"`
 	AppPort          int    `env:"APP_PORT" envDefault:"8000"`
 	DbHost           string `env:"DB_HOST,required"`
 	DbPort           int    `env:"DB_PORT" envDefault:"5432"`
@@ -108,6 +109,9 @@ func bind(key, value string, c *Config) error {
 	switch key {
 	case "APP_ENV":
 		c.AppEnv = value
+
+	case "APP_URL":
+		c.AppUrl = value
 
 	case "APP_PORT":
 		port, err := strconv.Atoi(value)
