@@ -1,4 +1,4 @@
-package request
+package dto
 
 type GetOperationUUIDRequestDTO struct {
 	FileName      string `query:"file_name" validate:"required"`

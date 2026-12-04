@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"mime"
+	"mime/multipart"
 	"net/http"
 	"net/url"
 	"reflect"
@@ -26,6 +27,8 @@ func Parse[T any](r *http.Request) (T, error) {
 	switch contentType {
 	case "application/json":
 		return parseApplicationJson[T](r)
+	case "multipart/form-data":
+		return parseFormData[T](r)
 	default:
 		return result, errors.New("Неизвестный тип тела запроса")
 	}
@@ -51,29 +54,53 @@ func parseApplicationJson[T any](r *http.Request) (T, error) {
 }
 
 func parseQuery[T any](r *http.Request) (T, error) {
+	query, err := url.ParseQuery(r.URL.RawQuery)
+	if err != nil {
+		var result T
+		return result, err
+	}
+	return parseFields[T](query, nil, "query")
+}
+
+func parseFormData[T any](r *http.Request) (T, error) {
+	if err := r.ParseMultipartForm(32 << 20); err != nil {
+		var result T
+		return result, err
+	}
+	return parseFields[T](r.MultipartForm.Value, r.MultipartForm.File, "form-data")
+}
+
+func parseFields[T any](fields url.Values, files map[string][]*multipart.FileHeader, tagName string) (T, error) {
 	var result T
 	v := reflect.ValueOf(&result).Elem()
 	if v.Kind() != reflect.Struct {
 		return result, errors.New("T должен быть структурой")
 	}
-	query, err := url.ParseQuery(r.URL.RawQuery)
-	if err != nil {
-		return result, err
-	}
 	for i := 0; i < v.NumField(); i++ {
 		field := v.Type().Field(i)
-		name := strings.Split(field.Tag.Get("query"), ",")[0]
+		name := strings.Split(field.Tag.Get(tagName), ",")[0]
 		if !field.IsExported() || name == "" || name == "-" {
 			continue
 		}
-		values, exists := query[name]
+		value := v.Field(i)
+		if fileHeaders := files[name]; len(fileHeaders) > 0 {
+			if len(fileHeaders) != 1 || len(fields[name]) > 0 {
+				return result, fmt.Errorf("Параметр %s должен быть указан один раз", name)
+			}
+			if value.Type() != reflect.TypeOf((*multipart.FileHeader)(nil)) {
+				return result, fmt.Errorf("Параметр %s: файл должен иметь тип *multipart.FileHeader", name)
+			}
+			value.Set(reflect.ValueOf(fileHeaders[0]))
+			continue
+		}
+		values, exists := fields[name]
 		if !exists {
 			continue
 		}
 		if len(values) != 1 {
 			return result, fmt.Errorf("Параметр %s должен быть указан один раз", name)
 		}
-		value := v.Field(i)
+		var err error
 		switch value.Kind() {
 		case reflect.String:
 			value.SetString(values[0])
@@ -96,7 +123,7 @@ func parseQuery[T any](r *http.Request) (T, error) {
 			return result, fmt.Errorf("Параметр %s: %w", name, err)
 		}
 	}
-	return result, validateRequired(result, "query")
+	return result, validateRequired(result, tagName)
 }
 
 func validateRequired[T any](value T, tagName string) error {
