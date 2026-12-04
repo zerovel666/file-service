@@ -2,6 +2,7 @@ package resp
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 )
 
@@ -43,4 +44,30 @@ func WriteJSON(w http.ResponseWriter, httpStatus int, resp Response) {
 	if err := json.NewEncoder(w).Encode(resp); err != nil {
 		http.Error(w, "internal server error", http.StatusInternalServerError)
 	}
+}
+
+type APIError interface {
+	error
+	GetResponse() Response
+	GetHTTPStatus() int
+}
+
+type AppError struct {
+	*Response
+	HTTPStatus int `json:"-"`
+}
+
+func (e *AppError) Error() string {
+	return fmt.Sprint(e.Errors)
+}
+
+func (e *AppError) GetResponse() Response {
+	return *e.Response
+}
+
+func (e *AppError) GetHTTPStatus() int {
+	if e.HTTPStatus == 0 {
+		return http.StatusInternalServerError
+	}
+	return e.HTTPStatus
 }

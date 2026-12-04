@@ -14,9 +14,9 @@ import (
 )
 
 type FileService interface {
-	GenOperation(context.Context, dto.GetOperationUUIDRequestDTO) (dto.GenOperationResult, error)
-	UploadByOperation(context.Context, dto.UploadFileRequestDTO) (dto.UploadResult, error)
-	ReadFile(context.Context, string) (dto.ReadFileResult, error)
+	GenOperation(context.Context, dto.GetOperationUUIDRequestDTO) (dto.GenOperationResult, resp.APIError)
+	UploadByOperation(context.Context, dto.UploadFileRequestDTO) (dto.UploadResult, resp.APIError)
+	ReadFile(context.Context, string) (dto.ReadFileResult, resp.APIError)
 }
 
 type FileHandler struct {
@@ -40,9 +40,10 @@ func (h *FileHandler) GetUploadOperationUUID(w http.ResponseWriter, r *http.Requ
 		return
 	}
 
-	result, err := h.s.GenOperation(r.Context(), dto)
-	if err != nil {
-
+	result, appErr := h.s.GenOperation(r.Context(), dto)
+	if appErr != nil {
+		resp.WriteJSON(w, appErr.GetHTTPStatus(), appErr.GetResponse())
+		return
 	}
 
 	resp.WriteJSON(w, 200, resp.SuccessAPIResponse(
@@ -63,9 +64,10 @@ func (h *FileHandler) UploadByOperationUUID(w http.ResponseWriter, r *http.Reque
 		return
 	}
 
-	result, err := h.s.UploadByOperation(r.Context(), dto)
-	if err != nil {
-
+	result, appErr := h.s.UploadByOperation(r.Context(), dto)
+	if appErr != nil {
+		resp.WriteJSON(w, appErr.GetHTTPStatus(), appErr.GetResponse())
+		return
 	}
 
 	resp.WriteJSON(w, 200, resp.SuccessAPIResponse(
@@ -83,11 +85,13 @@ func (h *FileHandler) ReadFileByUUID(w http.ResponseWriter, r *http.Request) {
 	file_uuid := r.PathValue("file_uuid")
 	if _, err := uuid.Parse(file_uuid); err != nil {
 		resp.BadRequest(w, "Требуется UUID файла")
+		return
 	}
 
 	result, err := h.s.ReadFile(r.Context(), file_uuid)
 	if err != nil {
-
+		resp.WriteJSON(w, err.GetHTTPStatus(), err.GetResponse())
+		return
 	}
 	defer result.Body.Close()
 	w.Header().Set("Content-Disposition", fmt.Sprintf(`attachment; filename="%s.%s"`, result.Filename, result.Extension))
